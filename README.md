@@ -72,3 +72,80 @@ Smart Home Management System — үйдегі ақылды құрылғылар�
 JOIN және GROUP BY сұраныстары PostgreSQL 16
 жүйесінде тексерілді.
 
+
+
+## 14-апта. Интерфейс
+
+Пайдаланушы интерфейсі мобильді қосымша түрінде жобаланды. Экрандар README-дегі Т1–Т8 талаптарын орындайды, форма өрістері `schema.sql` бағандарына сәйкес келеді, тізімдерде 13 апталық INSERT деректері көрсетілген.
+
+### Навигация диаграммасы
+
+![Навигация диаграммасы](docs/ui/navigation.png)
+
+- [Навигация (PNG)](docs/ui/navigation.png)
+- [Навигация: өңделетін draw.io файлы](docs/ui/navigation.drawio)
+
+### Экран макеттері
+
+| № | Экран | Макет |
+|---|-------|-------|
+| 01 | Кіру (тексеру хабарламаларымен) | [01-login.png](docs/ui/screens/01-login.png) |
+| 02 | Басты бет: құрылғылар тізімі | [02-home.png](docs/ui/screens/02-home.png) |
+| 03 | Жарықты басқару: команда формасы | [03-device-control.png](docs/ui/screens/03-device-control.png) |
+| 04 | Нәтиже: сәтті | [04-result.png](docs/ui/screens/04-result.png) |
+| 05 | Қате: рұқсат жоқ / құрылғы жауап бермеді | [05-error.png](docs/ui/screens/05-error.png) |
+| 06 | Командалар тарихы | [06-history.png](docs/ui/screens/06-history.png) |
+| 07 | Профиль және рұқсаттар | [07-profile.png](docs/ui/screens/07-profile.png) |
+
+### Түстер
+
+Интерфейсте 5 түс қолданылады.
+
+| Түс | HEX | Қолданылуы |
+|-----|-----|------------|
+| Қою көк | `#1F4E79` | Негізгі түс: тақырып жолағы, батырмалар, мәтін, жиектер |
+| Ақ | `#FFFFFF` | Фон |
+| Жасыл | `#16A34A` | `status = success` |
+| Қызыл | `#DC2626` | `status = denied`, өріс тексеру қателері |
+| Сары | `#F59E0B` | `status = offline` |
+
+### `command_logs.status` мәндерінің түстері
+
+| status | Мағынасы | Түсі | Қай экранда |
+|--------|----------|------|-------------|
+| `success` | Команда сәтті орындалды | Жасыл `#16A34A` | 04, 06 |
+| `denied` | Пайдаланушыда рұқсат жоқ | Қызыл `#DC2626` | 05, 06 |
+| `offline` | Құрылғы жауап бермеді | Сары `#F59E0B` | 05, 06 |
+
+### Сәйкестік кестесі
+
+| Экран | Талап | Кесте | Бағандар |
+|-------|-------|-------|----------|
+| 01 Кіру | Т1 | users | login, password_hash |
+| 02 Басты бет | Т2, Т3 | devices, rooms, permissions | device_name, is_on, room_name, can_control |
+| 03 Жарықты басқару (форма) | Т4, Т5 | command_logs, devices | user_id, device_id, requested_on, created_at, status (автоматты); devices.is_on |
+| 04 Нәтиже | Т6, Т7, Т8 | command_logs, devices | status = success, requested_on, created_at; devices.is_on |
+| 05 Қате | Т5, Т8 | command_logs, permissions | status = denied / offline, can_control |
+| 06 Тарих | Т8 | command_logs, users, devices | created_at, login, device_name, requested_on, status |
+| 07 Профиль | Т1, Т5 | users, roles, permissions, devices | login, role_name, can_control, device_name |
+
+### 03-форма мен `command_logs` бағандарының сәйкестігі
+
+| Баған | Түрі | NOT NULL | Формадағы өріс |
+|-------|------|----------|----------------|
+| log_id | INTEGER PK | иә | Автоматты, формада көрсетілмейді |
+| user_id | INTEGER FK → users | иә | «Пайдаланушы»: кірген пайдаланушы, тек оқу |
+| device_id | INTEGER FK → devices | иә | «Құрылғы»: тізімнен таңдау |
+| requested_on | BOOLEAN | иә | «Команда»: Қосу / Өшіру ауыстырғышы |
+| created_at | TIMESTAMP | иә | «Уақыты»: күн мен уақыт таңдағыш (ағымдағы уақыт) |
+| status | VARCHAR(20) CHECK | иә | Сервер жауабы бойынша автоматты толтырылады |
+
+### Қате хабарламалары
+
+- **alt тармағы «рұқсат жоқ»** (`denied`): «Сізде «Жарық 2» құрылғысын басқаруға рұқсат жоқ. Үй иесіне немесе әкімшіге хабарласып, рұқсат сұраңыз.»
+- **alt тармағы «қате»** (`offline`): «Жарық 1» желіде жоқ. Құрылғының қуатқа және Wi-Fi желісіне қосылғанын тексеріп, «Қайта жіберу» батырмасын басыңыз.»
+- **Өріс тексеру:** бос логин: «Логин бос. Логиніңізді енгізіңіз. Мысалы: owner»; қысқа құпиясөз: «Құпиясөз тым қысқа. Кемінде 6 таңба енгізіңіз.»
+
+### Интерфейсті бағалау
+
+- [Бағалау нәтижелері](docs/ui/evaluation.md)
